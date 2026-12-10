@@ -38,6 +38,9 @@ update_block bash '# User-managed shell configuration
 [[ -f "$HOME/.config/bash/aliases.bash" ]] &&
   source "$HOME/.config/bash/aliases.bash"
 
+[[ -f "$HOME/.config/bash/devcontainer.bash" ]] &&
+  source "$HOME/.config/bash/devcontainer.bash"
+
 # Local shell configuration (not managed by chezmoi)
 [[ -f "$HOME/.bashrc.local" ]] &&
   source "$HOME/.bashrc.local"'
