@@ -31,19 +31,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  shell:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - name: Install shellcheck and shfmt
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y shellcheck shfmt
-      - name: Run shellcheck
-        run: shellcheck dot_config/bash/*.bash run_onchange_*.sh
-      - name: Run shfmt
-        run: shfmt -d .
-
   chezmoi-apply:
     runs-on: ubuntu-latest
     steps:

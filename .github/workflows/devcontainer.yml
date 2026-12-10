@@ -1,0 +1,32 @@
+name: Dev Container integration
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  devcontainer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Test wrapper behavior without Docker
+        run: bash tests/devcontainer.bash
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Install the pinned Dev Container CLI
+        run: |
+          version=$(awk -F '"' '/^devcontainer-cli = / { print $2 }' dot_config/mise/config.toml.tmpl)
+          test -n "$version"
+          npm install --prefix "$RUNNER_TEMP/devcontainer-cli" --no-save --no-package-lock "@devcontainers/cli@$version"
+          echo "$RUNNER_TEMP/devcontainer-cli/node_modules/.bin" >> "$GITHUB_PATH"
+      - name: Test devup, devx, and devsh in Docker
+        run: bash tests/devcontainer-integration.bash
