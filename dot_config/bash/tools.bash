@@ -9,16 +9,16 @@ case $- in
   *) return 0 ;;
 esac
 
-# mise
-if [[ -x "$HOME/.local/bin/mise" ]]; then
-  eval "$("$HOME/.local/bin/mise" activate bash)"
-fi
-
 # Local executables
 case ":$PATH:" in
   *":$HOME/.local/bin:"*) ;;
   *) export PATH="$HOME/.local/bin:$PATH" ;;
 esac
+
+# mise
+if command -v mise >/dev/null 2>&1; then
+  eval "$(mise activate bash)"
+fi
 
 # Default editor
 if command -v nvim >/dev/null 2>&1; then
