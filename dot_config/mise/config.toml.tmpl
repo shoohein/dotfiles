@@ -46,6 +46,15 @@ yq = "4.54.1"
 zellij = "0.45.1"
 zoxide = "0.10.0"
 
+{{ if and (eq .chezmoi.os "linux") (or (eq .chezmoi.arch "amd64") (eq .chezmoi.arch "arm64")) -}}
+# Install the standalone image CLI, not the Kitty terminal.
+[tools."github:kovidgoyal/kitty"]
+version = "0.51.1"
+asset_pattern = "kitten-linux-{{ .chezmoi.arch }}"
+format = "raw"
+bin = "kitten"
+{{- end }}
+
 # elan-init is a multicall binary; rename it and link its tool proxies.
 [tools."github:leanprover/elan"]
 version = "4.2.4"

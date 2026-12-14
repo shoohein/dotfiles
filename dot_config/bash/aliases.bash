@@ -1,6 +1,9 @@
 # Shell
 alias reload='source "$HOME/.bashrc"'
 
+# Terminal images
+alias icat='kitten icat --transfer-mode=stream'
+
 # eza
 alias ll='eza -lah --git --icons=auto --group-directories-first'
 alias lt='eza --tree --level=2 --icons=auto'
