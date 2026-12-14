@@ -1,3 +1,6 @@
+# Shell
+alias reload='source "$HOME/.bashrc"'
+
 # eza
 alias ll='eza -lah --git --icons=auto --group-directories-first'
 alias lt='eza --tree --level=2 --icons=auto'
