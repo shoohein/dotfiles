@@ -1,0 +1,65 @@
+{{- /*
+  Ubuntu 22.04 (Jammy) ships Git 2.34.1, which does not support
+  merge.conflictStyle = zdiff3 (introduced in Git 2.35.0).
+  Fall back to diff3 when Git is older than 2.35.0 (or unavailable).
+  Once Ubuntu 22.04 is no longer a target environment, remove this branch,
+  rename this file back to dot_config/git/config, and set conflictStyle = zdiff3.
+*/ -}}
+{{- $conflictStyle := "diff3" -}}
+{{- if lookPath "git" -}}
+{{-   $gitVersion := regexFind "[0-9]+\\.[0-9]+(\\.[0-9]+)?" (output "git" "--version") -}}
+{{-   if and $gitVersion (semverCompare ">=2.35.0" $gitVersion) -}}
+{{-     $conflictStyle = "zdiff3" -}}
+{{-   end -}}
+{{- end -}}
+[user]
+	name = Shuhei Nitta
+	email = shuheinitta.dev@gmail.com
+
+[core]
+	editor = nvim
+	pager = delta
+
+[commit]
+	verbose = true
+
+[diff]
+	algorithm = histogram
+
+[init]
+	defaultBranch = main
+
+[pull]
+	rebase = true
+
+[push]
+	autoSetupRemote = true
+
+[fetch]
+	prune = true
+
+[rebase]
+	autoSquash = true
+	autoStash = true
+	updateRefs = true
+
+[merge]
+	conflictStyle = {{ $conflictStyle }}
+
+[interactive]
+	diffFilter = delta --color-only
+
+[delta]
+	navigate = true
+	line-numbers = true
+
+[credential "https://github.com"]
+	helper =
+	helper = !gh auth git-credential
+
+[credential "https://gist.github.com"]
+	helper =
+	helper = !gh auth git-credential
+
+[include]
+	path = ~/.config/git/config.local

@@ -15,7 +15,7 @@ switch_case_indent = true
 space_redirects = false
 function_next_line = false
 
-[dot_config/git/config]
+[dot_config/git/config.tmpl]
 indent_style = tab
 
 [*.md]
