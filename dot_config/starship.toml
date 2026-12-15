@@ -21,7 +21,7 @@ command_timeout = 1000
 [time]
 disabled = false
 time_format = "%R"
-format = "[$time]($style)  "
+format = "[$time]($style) "
 style = "dimmed white"
 
 [container]
@@ -53,7 +53,7 @@ fish_style_pwd_dir_length = 1
 
 [git_branch]
 symbol = " "
-format = "  [$symbol$branch(:$remote_branch)]($style)"
+format = " [$symbol$branch(:$remote_branch)]($style)"
 style = "bold purple"
 
 [git_state]
@@ -77,7 +77,7 @@ stashed = " [*${count}](dimmed white)"
 [direnv]
 disabled = false
 symbol = "env:"
-format = "  [$symbol$loaded/$allowed]($style)"
+format = " [$symbol$loaded/$allowed]($style)"
 style = "dimmed yellow"
 allowed_msg = "ok"
 not_allowed_msg = "blocked"
@@ -87,13 +87,13 @@ unloaded_msg = "off"
 
 [cmd_duration]
 min_time = 3000
-format = "  [$duration]($style)"
+format = " [$duration]($style)"
 style = "dimmed yellow"
 
 [status]
 disabled = false
 symbol = "✘ "
-format = "  [$symbol$status]($style)"
+format = " [$symbol$status]($style)"
 style = "bold red"
 
 [character]
