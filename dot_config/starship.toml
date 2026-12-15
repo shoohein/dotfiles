@@ -1,6 +1,7 @@
 "$schema" = "https://starship.rs/config-schema.json"
 
 format = """
+$time\
 $container\
 $username\
 $hostname\
@@ -16,6 +17,12 @@ $character"""
 
 add_newline = true
 command_timeout = 1000
+
+[time]
+disabled = false
+time_format = "%R"
+format = "[$time]($style)  "
+style = "dimmed white"
 
 [container]
 symbol = "⬢"
