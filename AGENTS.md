@@ -29,7 +29,7 @@ AI設定をまとめる管理領域である。場所は `${ATLAS_ROOT:-$HOME/at
 |---|---|---|
 | AIの共通指示、Atlas連携、委譲、スキル・拡張 | pi-config | `~/.pi/agent` |
 | 環境変数、日常CLI、Zellij・Herdr設定 | dotfiles | `~/.local/share/chezmoi` |
-| OS、Rootless Docker、OpenShell基盤 | ubuntu-setup | `~/ubuntu-setup` |
+| OS、Rootless Docker、OpenShell基盤 | ubuntu-dev-setup | `~/ubuntu-dev-setup` |
 | 特定プロジェクトの開発環境・通信制限 | 対象プロジェクトのAtlasハブ | ハブ内の `sandbox/` |
 
 基準リポジトリの入口は `${REPOS_ROOT:-$HOME/repos}`、仕事ごとの
