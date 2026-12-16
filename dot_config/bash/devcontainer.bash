@@ -5,7 +5,7 @@ export DEVCONTAINER_DOTFILES_INSTALL="${DEVCONTAINER_DOTFILES_INSTALL:-install.s
 alias devc='devcontainer'
 
 devup() {
-  local arg repository=1 installer=1 features=1
+  local arg repository=1 installer=1 target=1 features=1
   local -a defaults=()
 
   for arg in "$@"; do
@@ -17,6 +17,7 @@ devup() {
         ;;
       --dotfiles-repository | --dotfiles-repository=* | --dotfilesRepository | --dotfilesRepository=*) repository=0 ;;
       --dotfiles-install-command | --dotfiles-install-command=* | --dotfilesInstallCommand | --dotfilesInstallCommand=*) installer=0 ;;
+      --dotfiles-target-path | --dotfiles-target-path=* | --dotfilesTargetPath | --dotfilesTargetPath=*) target=0 ;;
       --additional-features | --additional-features=* | --additionalFeatures | --additionalFeatures=*) features=0 ;;
     esac
   done
@@ -30,6 +31,10 @@ devup() {
   fi
   if ((installer)); then
     defaults+=(--dotfiles-install-command "$DEVCONTAINER_DOTFILES_INSTALL")
+  fi
+  if ((target)); then
+    # shellcheck disable=SC2088  # Expand ~ in the container, not on the host.
+    defaults+=(--dotfiles-target-path '~/.local/share/chezmoi')
   fi
   if ((features)); then
     defaults+=(--additional-features '{"ghcr.io/devcontainers-extra/features/mise:1":{}}')
