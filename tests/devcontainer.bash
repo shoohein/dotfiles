@@ -30,16 +30,24 @@ exit 23
 EOF
 chmod +x "$tmp/bin/devcontainer" "$tmp/bin/mise"
 
+test_devup_defaults_to_chezmoi_source() {
+  local -a args=(--dotfiles-repository https://example.test/dotfiles.git --dotfiles-install-command install.sh --additional-features '{}')
+  # shellcheck disable=SC2088  # The CLI must receive a literal ~.
+  printf '%s\0' up --dotfiles-target-path '~/.local/share/chezmoi' "${args[@]}" >"$tmp/expected"
+  devup "${args[@]}" >"$tmp/actual"
+  cmp "$tmp/expected" "$tmp/actual"
+}
+
 # The CLI treats camelCase and kebab-case as aliases, so supplying a
 # default in the other spelling would pass the same option twice.
 test_devup_forwards_explicit_options_without_adding_defaults() (
   for style in kebab camel; do
     if [[ $style == kebab ]]; then
       export DEVCONTAINER_DOTFILES_REPOSITORY=https://example.test/default.git
-      args=(--dotfiles-repository=https://example.test/dotfiles.git --dotfiles-install-command custom.sh --additional-features='{}')
+      args=(--dotfiles-repository=https://example.test/dotfiles.git --dotfiles-install-command custom.sh --dotfiles-target-path=/custom --additional-features='{}')
     else
       unset DEVCONTAINER_DOTFILES_REPOSITORY
-      args=(--dotfilesRepository https://example.test/dotfiles.git --dotfilesInstallCommand=custom.sh --additionalFeatures '{}')
+      args=(--dotfilesRepository https://example.test/dotfiles.git --dotfilesInstallCommand=custom.sh --dotfilesTargetPath /custom --additionalFeatures '{}')
     fi
     args+=(--workspace-folder 'a b')
     printf '%s\0' up "${args[@]}" >"$tmp/expected"
@@ -60,5 +68,6 @@ run_test() {
   "$1"
 }
 
+run_test test_devup_defaults_to_chezmoi_source
 run_test test_devup_forwards_explicit_options_without_adding_defaults
 run_test test_devx_reports_install_failure_without_running_command
