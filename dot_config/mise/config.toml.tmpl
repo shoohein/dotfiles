@@ -11,41 +11,41 @@ yazi = "github:sxyazi/yazi"
 {{ end -}}
 [tools]
 {{- if $isJammy }}
-atuin = { version = "18.24.1", matching = "musl" }
+atuin = { version = "18.28.0", matching = "musl" }
 {{- else }}
-atuin = "18.24.1"
+atuin = "18.28.0"
 {{- end }}
-bat = "0.26.1"
-btop = "1.4.7"
-chezmoi = "2.73.2"
-delta = "0.20.1"
+bat = "0.27.0"
+btop = "1.4.8"
+chezmoi = "2.75.0"
+delta = "0.23.0"
 devcontainer-cli = "0.92.0"
 direnv = "2.38.2"
-dust = "1.2.6"
+dust = "1.2.8"
 eza = "0.23.5"
-fd = "10.5.0"
-fzf = "0.74.5"
-gh = "2.102.0"
+fd = "10.5.2"
+fzf = "0.76.0"
+gh = "2.107.0"
 gitleaks = "8.30.1"
 herdr = "0.9.5"
 jq = "1.8.2"
-lazygit = "0.66.2"
-neovim = "0.12.6"
-node = "24.22.0"
-ripgrep = "15.2.0"
-shellcheck = "0.11.0"
-shfmt = "3.14.1"
-starship = "1.27.0"
+lazygit = "0.68.0"
+neovim = "0.13.0"
+node = "24.24.0"
+ripgrep = "16.0.0"
+shellcheck = "0.12.0"
+shfmt = "3.15.0"
+starship = "1.28.0"
 tree-sitter = "0.27.3"
-uv = "0.13.3"
+uv = "0.13.15"
 {{- if $isJammy }}
 yazi = { version = "26.9.1", matching = "musl" }
 {{- else }}
 yazi = "26.9.1"
 {{- end }}
-yq = "4.54.1"
-zellij = "0.45.1"
-zoxide = "0.10.0"
+yq = "4.55.1"
+zellij = "0.46.1"
+zoxide = "0.11.0"
 
 {{ if and (eq .chezmoi.os "linux") (or (eq .chezmoi.arch "amd64") (eq .chezmoi.arch "arm64")) -}}
 # Install the standalone image CLI, not the Kitty terminal.
@@ -58,6 +58,6 @@ bin = "kitten"
 
 # elan-init is a multicall binary; rename it and link its tool proxies.
 [tools."github:leanprover/elan"]
-version = "4.2.4"
+version = "4.5.0"
 rename_exe = "elan"
 postinstall = 'for tool in lean lake leanc leanchecker leanmake leanpkg; do ln -sf elan "$MISE_TOOL_INSTALL_PATH/$tool"; done'
