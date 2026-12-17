@@ -1,0 +1,215 @@
+#!/usr/bin/env bash
+# Inspect and synchronize only the main branches of the Realm repositories.
+set -uo pipefail
+export GIT_TERMINAL_PROMPT=0
+
+readonly main=refs/heads/main remote=refs/remotes/origin/main
+repos=(atlas dotfiles nvim-config pi-config agy-config)
+declare -A paths=(
+  [atlas]="${ATLAS_ROOT:-$HOME/atlas}"
+  [dotfiles]="$HOME/.local/share/chezmoi"
+  ['nvim-config']="$HOME/.config/nvim"
+  ['pi-config']="$HOME/.pi/agent"
+  ['agy-config']="$HOME/.gemini/config"
+)
+
+usage() {
+  printf 'Usage: realm status\n       realm sync [--dry-run] [REPO ...]\nRepositories: %s\n' "${repos[*]}"
+}
+
+mode=${1:-}
+case $mode in
+status | sync) shift ;;
+-h | --help)
+  usage
+  exit 0
+  ;;
+*)
+  usage >&2
+  exit 2
+  ;;
+esac
+
+dry_run=false
+selected=()
+for arg in "$@"; do
+  if [[ $arg == --help || $arg == -h ]]; then
+    usage
+    exit 0
+  elif [[ $mode != sync ]]; then
+    usage >&2
+    exit 2
+  elif [[ $arg == --dry-run ]]; then
+    dry_run=true
+  elif [[ -n $arg && $arg != *' '* && " ${repos[*]} " == *" $arg "* ]]; then
+    [[ " ${selected[*]} " == *" $arg "* ]] || selected+=("$arg")
+  else
+    printf 'Unknown repository or option: %s\n' "$arg" >&2
+    exit 2
+  fi
+done
+((${#selected[@]})) || selected=("${repos[@]}")
+
+# A Git hook's environment can redirect every git -C to the caller's repo.
+for var in GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_NAMESPACE; do
+  if [[ -v $var ]]; then
+    printf 'Unset %s before running realm\n' "$var" >&2
+    exit 2
+  fi
+done
+
+# Keep Git diagnostics on stderr, separate from values used for decisions.
+# Each failed command stops this repository, not the rest of the batch.
+git_cmd() {
+  local rc
+  reply=$(timeout 90 git --no-optional-locks -C "$path" "$@") || {
+    rc=$?
+    reason="${1}: failed (exit $rc)"
+    return 1
+  }
+}
+
+read_worktree() {
+  git_cmd branch --show-current || return 1
+  branch=$reply
+  git_cmd status --porcelain --untracked-files=normal --ignore-submodules=none || return 1
+  changes=$reply
+}
+
+safe_to_sync() {
+  local marker
+  git_cmd rev-parse --absolute-git-dir || return 1
+  for marker in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD rebase-merge rebase-apply sequencer BISECT_LOG; do
+    if [[ -e $reply/$marker ]]; then
+      reason="Git operation in progress ($marker)"
+      return 1
+    fi
+  done
+  if [[ $branch == main ]]; then
+    if [[ -n $changes ]]; then
+      reason='uncommitted changes on main'
+      return 1
+    fi
+  else
+    git_cmd for-each-ref '--format=%(worktreepath)' "$main" || return 1
+    if [[ -n $reply ]]; then
+      reason='main in another worktree'
+      return 1
+    fi
+  fi
+  return 0
+}
+
+inspect_repo() {
+  local path=$1 reply branch changes original local_tip remote_tip origin ahead behind
+  git_cmd rev-parse --show-toplevel || return 1
+  if [[ ! $reply -ef $path ]]; then
+    reason="not a repository root: $path"
+    return 1
+  fi
+  read_worktree || return 1
+  original=$branch
+  label=${branch:-'(detached)'}
+  [[ -z $changes ]] || label+='*'
+  git_cmd for-each-ref '--format=%(symref)' "$main" "$remote" || return 1
+  if [[ -n $reply ]]; then
+    reason='unexpected symbolic main or origin/main'
+    return 1
+  fi
+  git_cmd rev-parse --verify "$main" || return 1
+  local_tip=$reply
+  git_cmd remote get-url origin || return 1
+  origin=$reply
+  if [[ $mode == sync ]]; then
+    # Ignore configured refspecs and pruning. Never fetch into local heads.
+    git_cmd fetch --quiet --no-tags --no-prune --no-recurse-submodules --refmap= origin "$main:$remote" || return 1
+  fi
+  git_cmd rev-parse --verify "$remote" || return 1
+  remote_tip=$reply
+  git_cmd rev-list --left-right --count "$local_tip...$remote_tip" || return 1
+  read -r ahead behind <<<"$reply"
+  delta="+$ahead/-$behind"
+  if ((ahead && behind)); then
+    reason=diverged
+    return 1
+  fi
+  safe_to_sync || return 1
+  if ((ahead)); then
+    git_cmd remote get-url --push --all origin || return 1
+    if [[ $reply != "$origin" ]]; then
+      reason='different or multiple push destinations'
+      return 1
+    fi
+    result='push main'
+  elif ((behind)); then
+    result='fast-forward main'
+  else
+    result=current
+    return 0
+  fi
+  if [[ $mode == status || $dry_run == true ]]; then
+    result="would $result"
+    return 0
+  fi
+
+  read_worktree || return 1
+  git_cmd rev-parse --verify "$main" || return 1
+  if [[ $branch != "$original" || $reply != "$local_tip" ]]; then
+    reason='branch changed during sync'
+    return 1
+  fi
+  safe_to_sync || return 1
+  if ((ahead)); then
+    # Pin the inspected commit and exclude implicit tag and submodule pushes.
+    git_cmd -c remote.origin.mirror=false push --quiet --no-follow-tags --recurse-submodules=no origin "$local_tip:$main" || {
+      reason="push: ${reason#*: }"
+      return 1
+    }
+  elif [[ $branch == main ]]; then
+    git_cmd merge --ff-only --no-autostash --no-overwrite-ignore "$remote_tip"
+  else
+    # Compare-and-swap main without touching the current index or worktree.
+    git_cmd update-ref -m 'realm sync: fast-forward' "$main" "$remote_tip" "$local_tip"
+  fi
+}
+
+bold='' red='' green='' yellow='' cyan='' reset=''
+if [[ -t 1 && -z ${NO_COLOR:-} && ${TERM:-} != dumb ]]; then
+  bold=$'\e[1m' red=$'\e[31m' green=$'\e[32m' yellow=$'\e[33m' cyan=$'\e[36m' reset=$'\e[0m'
+fi
+
+result_text() {
+  local color=$green
+  case $1 in
+  review) color=$red ;;
+  would*) color=$cyan ;;
+  esac
+  printf '%s%s%s' "$color" "$2" "$reset"
+}
+
+declare -A counts=()
+printf '%s%-18s %-32s %-12s RESULT%s\n' "$bold" REPOSITORY BRANCH 'MAIN +A/-B' "$reset"
+for name in "${selected[@]}"; do
+  label=- delta=-
+  if inspect_repo "${paths[$name]}"; then
+    key=$result
+  else
+    key=review
+    result="REVIEW: $reason"
+  fi
+  counts[$key]=$((${counts[$key]:-0} + 1))
+  color=''
+  [[ $label != *'*' ]] || color=$yellow
+  printf '%-18s %s%-32s%s %-12s ' "$name" "$color" "$label" "$reset" "$delta"
+  result_text "$key" "$result"
+  printf '\n'
+done
+printf 'total=%d' "${#selected[@]}"
+for key in current 'would fast-forward main' 'would push main' 'fast-forward main' 'push main' review; do
+  if [[ -n ${counts[$key]:-} ]]; then
+    printf '  '
+    result_text "$key" "$key=${counts[$key]}"
+  fi
+done
+printf '\n'
+[[ -z ${counts[review]:-} ]]
