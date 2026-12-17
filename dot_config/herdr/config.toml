@@ -1,0 +1,19 @@
+onboarding = false
+
+[keys]
+previous_workspace = "alt+y"
+next_workspace = "alt+u"
+switch_workspace = "prefix+shift+1..9"
+
+previous_tab = "alt+i"
+next_tab = "alt+o"
+switch_tab = "prefix+1..9"
+
+focus_pane_left = "alt+h"
+focus_pane_down = "alt+j"
+focus_pane_up = "alt+k"
+focus_pane_right = "alt+l"
+
+previous_agent = "alt+n"
+next_agent = "alt+m"
+focus_agent = "alt+1..9"

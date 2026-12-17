@@ -13,6 +13,36 @@ gtk-titlebar-hide-when-maximized = true
 gtk-tabs-location = hidden
 keybind = ctrl+alt+shift+t=toggle_tab_overview
 
+# Release both logical and physical Alt+digit bindings for Herdr.
+keybind = alt+1=unbind
+keybind = alt+2=unbind
+keybind = alt+3=unbind
+keybind = alt+4=unbind
+keybind = alt+5=unbind
+keybind = alt+6=unbind
+keybind = alt+7=unbind
+keybind = alt+8=unbind
+keybind = alt+9=unbind
+keybind = alt+Digit1=unbind
+keybind = alt+Digit2=unbind
+keybind = alt+Digit3=unbind
+keybind = alt+Digit4=unbind
+keybind = alt+Digit5=unbind
+keybind = alt+Digit6=unbind
+keybind = alt+Digit7=unbind
+keybind = alt+Digit8=unbind
+
+# Keep Ghostty's convention: 9 selects the last tab.
+keybind = ctrl+shift+Digit1=goto_tab:1
+keybind = ctrl+shift+Digit2=goto_tab:2
+keybind = ctrl+shift+Digit3=goto_tab:3
+keybind = ctrl+shift+Digit4=goto_tab:4
+keybind = ctrl+shift+Digit5=goto_tab:5
+keybind = ctrl+shift+Digit6=goto_tab:6
+keybind = ctrl+shift+Digit7=goto_tab:7
+keybind = ctrl+shift+Digit8=goto_tab:8
+keybind = ctrl+shift+Digit9=last_tab
+
 # Window & Behavior
 window-padding-x = 8
 window-padding-y = 6
