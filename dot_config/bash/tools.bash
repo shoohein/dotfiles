@@ -34,11 +34,6 @@ if command -v direnv >/dev/null 2>&1; then
   eval "$(direnv hook bash)"
 fi
 
-# zoxide
-if command -v zoxide >/dev/null 2>&1; then
-  eval "$(zoxide init bash)"
-fi
-
 # fzf
 if command -v fzf >/dev/null 2>&1; then
   eval "$(fzf --bash)"
@@ -65,4 +60,11 @@ fi
 # Atuin history
 if command -v atuin >/dev/null 2>&1; then
   eval "$(atuin init bash --disable-up-arrow)"
+fi
+
+# zoxide
+# Keep last because starship and atuin rewrite PROMPT_COMMAND, and zoxide
+# registers its directory-tracking hook there.
+if command -v zoxide >/dev/null 2>&1; then
+  eval "$(zoxide init bash)"
 fi
