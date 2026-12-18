@@ -53,6 +53,7 @@ _devx_run_in_container() {
   mise -C "$HOME" install --quiet >&2 || return
   mise_env=$(mise -C "$HOME" env --shell bash) || return
   eval "$mise_env" || return
+  export CB_DEVCONTAINER=1
   exec "$@"
 }
 
