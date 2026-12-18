@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+set -o pipefail
+
+fail() {
+  printf 'cb: %s\n' "$1" >&2
+  exit 1
+}
+
+if (($#)); then
+  printf 'Usage: command | cb\n' >&2
+  exit 2
+fi
+
+# Finish forwarding before invoking the clipboard backend, even if it will fail.
+if ! input=$(mktemp -- "${TMPDIR:-/tmp}/cb.XXXXXXXXXX" 2>/dev/null); then
+  cat
+  fail 'could not create a temporary file for the clipboard'
+fi
+trap 'rm -f -- "$input"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+tee -- "$input" || fail 'could not forward or save input'
+
+copy_with() {
+  "$@" <"$input" >/dev/null 2>&1 || fail "$1 failed (exit $?)"
+}
+
+copy_osc52() {
+  local encoded
+  [[ ${CB_DISABLE_OSC52:-} != 1 ]] || fail 'OSC 52 is disabled by CB_DISABLE_OSC52=1'
+  encoded=$(base64 <"$input" | tr -d '\n') || fail 'could not encode input for OSC 52'
+  { printf '\033]52;c;%s\007' "$encoded"; } 2>/dev/null >/dev/tty || fail 'could not send OSC 52 to /dev/tty'
+}
+
+if [[ -n ${SSH_CONNECTION:-}${SSH_CLIENT:-}${SSH_TTY:-} || ${CB_DEVCONTAINER:-} == 1 ]]; then
+  copy_osc52
+  exit 0
+fi
+
+case $(uname -s) in
+Linux)
+  kernel=$(uname -r)
+  if [[ -n ${WSL_INTEROP:-}${WSL_DISTRO_NAME:-} || $kernel == *[Mm]icrosoft* ]]; then
+    if ! command -v powershell.exe >/dev/null; then
+      copy_osc52
+      exit 0
+    fi
+    # Read the raw pipe as UTF-8 rather than using the Windows console code page.
+    # shellcheck disable=SC2016  # The variables belong to PowerShell.
+    copy_with powershell.exe -NoProfile -NonInteractive -Command '
+$ErrorActionPreference = "Stop"
+$reader = [System.IO.StreamReader]::new([Console]::OpenStandardInput(), [System.Text.UTF8Encoding]::new($false, $true), $false)
+Set-Clipboard -Value ($reader.ReadToEnd())'
+  elif [[ -n ${WAYLAND_DISPLAY:-}${WAYLAND_SOCKET:-} || ${XDG_SESSION_TYPE:-} == wayland ]] && command -v wl-copy >/dev/null; then
+    copy_with wl-copy --type 'text/plain;charset=utf-8'
+  elif [[ -n ${DISPLAY:-} ]] && command -v xclip >/dev/null; then
+    copy_with xclip -selection clipboard
+  else
+    fail 'no clipboard backend for this Linux session (Wayland: wl-copy; X11: xclip)'
+  fi
+  ;;
+Darwin)
+  command -v pbcopy >/dev/null || fail 'macOS clipboard requires pbcopy'
+  copy_with pbcopy
+  ;;
+*) fail 'no clipboard backend for this system' ;;
+esac
