@@ -43,6 +43,9 @@ keybind = ctrl+shift+Digit7=goto_tab:7
 keybind = ctrl+shift+Digit8=goto_tab:8
 keybind = ctrl+shift+Digit9=last_tab
 
+# Let Pi jump to the next message instead of pasting the screen file path.
+keybind = ctrl+shift+j=unbind
+
 # Window & Behavior
 window-padding-x = 8
 window-padding-y = 6
